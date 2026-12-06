@@ -74,6 +74,36 @@ class SiteDataPopulateEvent extends Event {
 }
 
 /*
+ * Handler for a Proxy object referencing an object in site data. Implements
+ * accessing data-driven values for keys by prefixing the key name with data-
+ */
+class SiteDataProxyHandler {
+    getDataKey = (key) => `data-${key}`;
+
+    has(target, key) {
+        return (key in target) || (this.getDataKey(key) in target);
+    }
+
+    get(target, key, reciever) {
+        if (!(key in target)) {
+            let dataKey = this.getDataKey(key);
+
+            if (dataKey in target) {
+                // Return the referenced sitedata from the given path
+                return SiteData.query(target[dataKey]);
+            }
+        }
+
+        if (target[key] instanceof Object) {
+            // Create proxy around inner object
+            return new Proxy(target[key], new SiteDataProxyHandler());
+        } else {
+            return target[key];
+        }
+    }
+}
+
+/*
  * Static class representing the site data
  */
 class SiteData {
@@ -83,11 +113,11 @@ class SiteData {
     static #promises = [];
 
     static get data() {
-        return Object.freeze(SiteData.#data);
+        return Object.freeze(structuredClone(SiteData.#data));
     }
 
     static get content() {
-        return Object.freeze(SiteData.#content);
+        return Object.freeze(structuredClone(SiteData.#content));
     }
 
     static toString() {
@@ -215,15 +245,29 @@ class SiteData {
             let keys = path.split('.');
 
             let selected = SiteData.#data;
-            for (const key of keys) {
+            for (let key of keys) {
                 if (!(key in selected)) {
-                    throw ReferenceError(`No such data '${path}'`);
+                    // Try data-key
+                    key = `data-${key}`;
+
+                    if (!(key in selected)) {
+                        // Key not found
+                        throw ReferenceError(`No such data '${path}'`);
+                    } else {
+                        // Select referenced value
+                        selected = SiteData.query(selected[key]);
+                        continue;
+                    }
                 }
 
                 selected = selected[key];
             }
 
-            return selected;
+            if (selected instanceof Object) {
+                return new Proxy(selected, new SiteDataProxyHandler());
+            } else {
+                return selected;
+            }
         }
     }
 
@@ -262,21 +306,8 @@ class SiteData {
 
 const SITEDATA_PATH = "/sitedata.json";
 
-// Debug/testing listeners
-const ENABLE_DEBUG_LISTENERS = false;
-
-if (ENABLE_DEBUG_LISTENERS) {
-    document.addEventListener("sitedata-load", (e) => {
-        console.log(e.origin, `loaded ${e.type} from '${e.source}'`);
-    });
-    document.addEventListener("sitedata-populate", (e) => {
-        console.log(`Populated ${e.attribute} with '${e.value}' from key ${e.key}`, e.element);
-    });
-    document.addEventListener("sitedata-finish", () => console.log("Finished loading sitedata"));
-}
-
 document.addEventListener("DOMContentLoaded", async () => {
-    const sitedata = new SiteData();
+    //const sitedata = new SiteData();
 
     /* Load core site data first */
     await SiteData.loadData(SITEDATA_PATH).then(() => {

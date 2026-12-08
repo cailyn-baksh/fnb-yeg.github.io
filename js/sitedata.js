@@ -75,22 +75,26 @@ class SiteDataPopulateEvent extends Event {
 
 /*
  * Handler for a Proxy object referencing an object in site data. Implements
- * accessing data-driven values for keys by prefixing the key name with data-
+ * accessing data-driven values for keys by prefixing the key name with '&'
  */
 class SiteDataProxyHandler {
-    getDataKey = (key) => `data-${key}`;
+    static getDataKey = (key) => `&${key}`;
 
     has(target, key) {
-        return (key in target) || (this.getDataKey(key) in target);
+        return (key in target) || (SiteDataProxyHandler.getDataKey(key) in target);
     }
 
     get(target, key, reciever) {
         if (!(key in target)) {
-            let dataKey = this.getDataKey(key);
+            let dataKey = SiteDataProxyHandler.getDataKey(key);
 
             if (dataKey in target) {
                 // Return the referenced sitedata from the given path
-                return SiteData.query(target[dataKey]);
+                try {
+                    return SiteData.query(target[dataKey]);
+                } catch {
+                    return undefined;
+                }
             }
         }
 
@@ -248,7 +252,7 @@ class SiteData {
             for (let key of keys) {
                 if (!(key in selected)) {
                     // Try data-key
-                    key = `data-${key}`;
+                    key = SiteDataProxyHandler.getDataKey(key);
 
                     if (!(key in selected)) {
                         // Key not found

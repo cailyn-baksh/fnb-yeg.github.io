@@ -41,9 +41,9 @@
             }
 
             // Select template elements
-            const recipeListTemplate = document.getElementById("recipeListTemplate");
-            const recipeListItemTemplate = document.getElementById("recipeListItemTemplate");
-            const recipeDataTemplate = document.getElementById("recipeData");
+            const recipeListTemplate = document.getElementById("recipeListTemplate").content;
+            const recipeListItemTemplate = document.getElementById("recipeListItemTemplate").content;
+            const recipeDataTemplate = document.getElementById("recipeData").content;
 
             // Get recipe content element
             const recipeContent = document.getElementById("recipe-content");
@@ -75,7 +75,7 @@
                     group["subgroups"] = Object.assign({"DEFAULT": ""}, group["subgroups"]);
 
                     for (const subgroup in group.subgroups) {
-                        const groupElem = document.importNode(recipeListTemplate.content, true);
+                        const groupElem = document.importNode(recipeListTemplate, true);
 
                         groupElem.querySelector(".subgroupName").innerHTML =
                             group.subgroups[subgroup];
@@ -95,7 +95,7 @@
                     const subgroupName = recipeData.subgroup ?? "DEFAULT";
                     const list = document.querySelector(`#${groupName} #${subgroupName}`);
 
-                    const itemElem = document.importNode(recipeListItemTemplate.content, true);
+                    const itemElem = document.importNode(recipeListItemTemplate, true);
                     const itemName = itemElem.querySelector(".recipe-name");
                     const itemLink = itemElem.querySelector(".recipe-link");
 
@@ -127,7 +127,7 @@
 
                 // Add each data value to the row
                 for (const key of recipeDataKeys) {
-                    const recipeData = document.importNode(recipeDataTemplate.content, true);
+                    const recipeData = document.importNode(recipeDataTemplate, true);
                     const label = recipeData.querySelector("b");
                     const value = recipeData.querySelector("span");
 

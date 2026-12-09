@@ -63,7 +63,7 @@
 
                         if ("target" in action) btn.target = action.target;
 
-                        if (!("style" in action)) action.style = "btn-outline-success";
+                        if (!("style" in action)) action["style"] = "btn-outline-success";
 
                         if ("disabled" in action && action.disabled) {
                             btn.classList.add("disabled");

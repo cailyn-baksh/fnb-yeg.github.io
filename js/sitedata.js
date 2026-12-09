@@ -78,32 +78,60 @@ class SiteDataPopulateEvent extends Event {
  * accessing data-driven values for keys by prefixing the key name with '&'
  */
 class SiteDataProxyHandler {
-    static getDataKey = (key) => `&${key}`;
+    static getRefKey = (key) => `&${key.toString()}`;
 
+    // Overload 'in' operator
     has(target, key) {
-        return (key in target) || (SiteDataProxyHandler.getDataKey(key) in target);
+        return (key in target) || (SiteDataProxyHandler.getRefKey(key) in target);
     }
 
+    // Overload key resolution ('[]' and '.' operators)
     get(target, key, reciever) {
         if (!(key in target)) {
-            let dataKey = SiteDataProxyHandler.getDataKey(key);
+            let refKey = SiteDataProxyHandler.getRefKey(key);
 
-            if (dataKey in target) {
-                // Return the referenced sitedata from the given path
+            if (refKey in target) {
+                // Return sitedata from referenced path
                 try {
-                    return SiteData.query(target[dataKey]);
+                    return SiteData.query(target[refKey]);
                 } catch {
                     return undefined;
                 }
             }
+        } else {
+            let value = target[key];
+
+            if (value instanceof Object) {
+                return new Proxy(value, new SiteDataProxyHandler());
+            } else {
+                return target[key];
+            }
+        }
+    }
+
+    // Return list of keys with references reduced to regular names
+    ownKeys(target) {
+        let keys = [];
+
+        for (let key of Object.keys(target)) {
+            if (key[0] === '&') {
+                key = key.slice(1);
+            }
+
+            keys.push(key);
         }
 
-        if (target[key] instanceof Object) {
-            // Create proxy around inner object
-            return new Proxy(target[key], new SiteDataProxyHandler());
-        } else {
-            return target[key];
+        return keys;
+    }
+
+    getOwnPropertyDescriptor(target, key) {
+        // Handle refKeys
+        if (!(key in target)) {
+            let refKey = SiteDataProxyHandler.getRefKey(key);
+            if (refKey in target) key = refKey;
         }
+
+        return Reflect.getOwnPropertyDescriptor(target, key);
     }
 }
 
@@ -234,7 +262,6 @@ class SiteData {
      * content key prefixed with an '@'.
      */
     static query(path) {
-        // Could this be a static method?
         if (path[0] === '@') {
             // Get content
             let key = path.substr(1);
@@ -252,7 +279,7 @@ class SiteData {
             for (let key of keys) {
                 if (!(key in selected)) {
                     // Try data-key
-                    key = SiteDataProxyHandler.getDataKey(key);
+                    key = SiteDataProxyHandler.getRefKey(key);
 
                     if (!(key in selected)) {
                         // Key not found
@@ -268,6 +295,7 @@ class SiteData {
             }
 
             if (selected instanceof Object) {
+                //return selected;
                 return new Proxy(selected, new SiteDataProxyHandler());
             } else {
                 return selected;

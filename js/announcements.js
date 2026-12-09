@@ -15,7 +15,7 @@ function createAnnouncementCard(container, announcement) {
 
         if ("images" in announcement) {
             if (announcement.images.length === 1) {
-            // Add one image
+                // Add one image
                 const img = document.createElement("img");
                 [img.src, img.alt] = getImageData(announcement.images[0]);
                 img.classList.add("card-img-top");
@@ -67,8 +67,7 @@ function createAnnouncementCard(container, announcement) {
  */
 function populateAnnouncementsList(container, old=false) {
     // Get list of news items, ordered by date
-    const announcements = SiteData.query("announcements");
-    announcements.sort((a,b) => {
+    let announcements = SiteData.query("announcements").toSorted((a,b) => {
         if (!("date" in a)) return 1;  // No date; move to back
 
         if (a.date > b.date) {

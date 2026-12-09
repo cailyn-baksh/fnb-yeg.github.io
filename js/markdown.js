@@ -422,7 +422,7 @@ function parseInlineMarkdown(tokens) {
 					continue;
 				}
 
-				let linkHtml = `<a href="${link.src ? link.src : link.alt}" title="${link.title ?? (link.src ?? link.alt)}">${link.alt}</a>`;
+				let linkHtml = `<a target="_blank" href="${link.src ? link.src : link.alt}" title="${link.title ?? (link.src ?? link.alt)}">${link.alt}</a>`;
 				stack.splice(match, link.offset+1, linkHtml);
 
 			}
